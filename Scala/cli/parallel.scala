@@ -1,5 +1,5 @@
-//> using scala 3.3.0
-//> using dep org.scala-lang.modules::scala-parallel-collections:1.0.4
+//> using scala 3.3.9
+//> using dep org.scala-lang.modules::scala-parallel-collections:1.3.0
 
 /*
 parallel.scala
@@ -22,7 +22,7 @@ object ParallelApp:
 
   @main
   def run() =
-    val v = Vector.fill(10)(rng.nextGaussian)
+    val v = Vector.fill(10)(rng.nextGaussian())
     println("Computing ll sequentially")
     println((v map ll(0.0)) reduce (_+_))
     val vp = v.par // convert v to a ParVector

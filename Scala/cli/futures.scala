@@ -1,5 +1,5 @@
-//> using scala 3.3.0
-//> using dep org.typelevel::cats-core:2.10.0
+//> using scala 3.3.9
+//> using dep org.typelevel::cats-core:2.13.0
 
 /*
 futures.scala
@@ -27,7 +27,7 @@ object FuturesApp:
 
   @main
   def run() =
-    val v = Vector.fill(10)(rng.nextGaussian)
+    val v = Vector.fill(10)(rng.nextGaussian())
     println("Evalulating ll using Futures")
     val vf = v map (x => Future(ll(0.0)(x)))
     val lf = vf.sequence map (_ reduce (_+_))

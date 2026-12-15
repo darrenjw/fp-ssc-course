@@ -14,17 +14,14 @@ enablePlugins(MdocPlugin)
 mdocOut := file("md/")
 
 libraryDependencies  ++= Seq(
-  "org.scalameta" %% "munit" % "0.7.29" % Test,
-  "org.scalameta" %% "munit-scalacheck" % "0.7.29" % Test,
-  "org.typelevel" %% "discipline-munit" % "1.0.9" % Test,
+  "org.scalameta" %% "munit" % "1.3.6" % Test,
+  "org.scalameta" %% "munit-scalacheck" % "1.3.1" % Test,
+  "org.typelevel" %% "discipline-munit" % "2.0.0" % Test,
+  "org.typelevel" %% "cats-laws" % "2.13.0" % Test,
   "org.scalanlp" %% "breeze" % "2.1.0",
-  "org.scala-lang.modules" %% "scala-parallel-collections" % "1.0.4",
-  ("com.github.haifengl" %% "smile-scala" % "3.0.0").cross(CrossVersion.for3Use2_13),
-  "org.typelevel" %% "cats-core" % "2.8.0",
-  "org.typelevel" %% "cats-free" % "2.8.0",
-  "org.typelevel" %% "cats-laws" % "2.8.0",
-  "org.typelevel" %% "cats-effect" % "3.2.2",
-  "org.typelevel" %% "discipline-core" % "1.1.5"
+  "org.scala-lang.modules" %% "scala-parallel-collections" % "1.3.0",
+  "com.github.haifengl" %% "smile-scala" % "3.1.1",
+  "org.typelevel" %% "cats-core" % "2.13.0"
 )
 
 scalaVersion := "3.3.9"

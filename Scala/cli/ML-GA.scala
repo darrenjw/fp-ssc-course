@@ -1,6 +1,6 @@
-//> using scala 3.1.2
+//> using scala 3.3.9
 //> using dep org.scalanlp::breeze:2.1.0
-//> using dep com.github.haifengl:smile-scala_2.13:3.0.2
+//> using dep com.github.haifengl::smile-scala:3.1.1
 
 /*
 ML-GA.scala

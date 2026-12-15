@@ -34,6 +34,8 @@ library
   build-depends:
       Frames >=0.7 && <1
     , dataframe >= 3.10 && < 4
+    , vector
+    , text
     , base >=4.7 && <5
     , hmatrix >=0.20 && <1
     , microlens >=0.4 && <1
@@ -50,7 +52,6 @@ executable ml-ga-exe
   build-depends:
       Frames >=0.7 && <1
     , dataframe >= 3.10 && < 4
-    , vector
     , containers
     , base >=4.7 && <5
     , hmatrix >=0.20 && <1

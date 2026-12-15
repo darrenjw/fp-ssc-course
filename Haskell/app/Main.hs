@@ -13,89 +13,64 @@ import qualified DataFrame.Metrics as Metrics
 
 import DataFrame.LinearModel
 import Data.Function ((&))
-import DataFrame ((.=))
 
 import qualified Data.Map.Strict as M
-import Data.Maybe
-import qualified Data.Vector as V
-import qualified Data.Vector.Unboxed as VU
 
-import Lib (readOptions, config, bernoulliLL)
+import Lib (readOptions
+    , config
+    , classModel
+    , coefficients
+    , logLikelihood
+    , require)
 
--- Generate the typed dataframe schema.
 $(DT.deriveSchemaFromCsvFileWith
-    readOptions
-    "Person"
-    "../pima.data")
+    readOptions "Person" "../pima.data")
 
 main :: IO ()
 main = do
-    putStrLn "Logistic regression"
-    putStrLn "First load and process the data..."
+    df <- DT.readCsvWithOpts @Person readOptions "../pima.data"
 
-    dat <- DT.readCsvWithOpts @Person readOptions "../pima.data"
-
-    -- Convert integral covariates to Double.
-    let df = dat
+    let training = df
             & DT.applyMany @'["npreg", "glu", "bp", "skin", "age"]
-                  (fromIntegral :: Int -> Double)
+                (fromIntegral :: Int -> Double)
 
-    print df
-
-    -- Fit the logistic regression model.
-    putStrLn "Now fit the logistic regression model..."
-
-    let fitted = fit config (DT.col @"yy") df
+        target = DT.col @"yy"
+        fitted = fit config target training
         model  = fittedModel fitted
 
-    print model
+    -- Select the positive class.
+    positive <- require "Missing positive class" $
+        classModel "Yes" model
 
-    -- Extract the model associated with the positive class.
-    let i = fromJust (V.elemIndex "Yes" (lgClasses model))
-        positive = lgModels model V.! i
+    probability <- require "Missing probability expression" $
+        M.lookup "Yes" (logisticProbExprs model)
 
-    -- Print the fitted intercept.
-    putStrLn "Intercept:"
+    logit <- require "Missing logit expression" $
+        M.lookup "Yes" (logisticMarginExprs model)
+
+    -- Model inspection.
     print $ lmIntercept positive
+    print $ coefficients positive
+    putStrLn $ D.prettyPrint probability
 
-    -- Print the fitted regression coefficients.
-    putStrLn "Coefficients:"
-    mapM_ print $
-        zip
-            (V.toList $ lmFeatureNames positive)
-            (VU.toList $ lmWeights positive)
+    -- Predictions.
+    let scored = training
+               & DT.deriveMany
+                   ( DT.as @"prediction"  (predict fitted)
+                   . DT.as @"probability" (toTExpr probability)
+                   . DT.as @"logit"       (toTExpr logit)
+                   )
 
-    -- Extract the fitted model as composable expressions.
-    let probability = logisticProbExprs model M.! "Yes"
-        logit       = logisticMarginExprs model M.! "Yes"
-
-    putStrLn "Probability expression:"
-    putStrLn (D.prettyPrint probability)
-
-    -- Derive the predicted class, probability and logit.
-    let predicted = df
-            & DT.derive @"prediction" (predict fitted)
-
-        scored = DT.thaw predicted
-            & D.deriveMany
-              [ "probability" .= probability
-              , "logit" .= logit
-              ]
-
-    putStrLn "Predictions:"
     print scored
 
-    -- Encode the observed response for likelihood evaluation.
-    let ys = map
-                (\y -> if y == "Yes" then 1.0 else 0.0)
-                (DT.columnAsList @"yy" df)
+    -- Evaluation.
+    let observed = DT.ifThenElse
+            (target DT..==. DT.lit "Yes")
+            (DT.lit 1.0)
+            (DT.lit 0.0)
 
-        zs = VU.toList $
-                Metrics.columnOf (DT.thaw df) logit
-
-        ll = sum $ zipWith bernoulliLL ys zs
-
-    putStrLn "Log-likelihood:"
-    print ll
-
-    putStrLn "Goodbye."
+    print $ Metrics.evaluate
+        logLikelihood
+        logit
+        (DT.unTExpr observed)
+        (DT.thaw training)

@@ -26,51 +26,49 @@ k0 = jr.PRNGKey(42)
 k0
 ```
 
-    No GPU/TPU found, falling back to CPU. (Set TF_CPP_MIN_LOG_LEVEL=0 and rerun for more info.)
-
     Array([ 0, 42], dtype=uint32)
 
 ``` python
 k1
 ```
 
-    Array([2465931498, 3679230171], dtype=uint32)
+    Array([1832780943,  270669613], dtype=uint32)
 
 ``` python
 k2
 ```
 
-    Array([255383827, 267815257], dtype=uint32)
+    Array([  64467757, 2916123636], dtype=uint32)
 
 ``` python
 jr.uniform(k0)
 ```
 
-    Array(0.42672753, dtype=float32)
+    Array(0.48870957, dtype=float32)
 
 ``` python
 jr.uniform(k0)
 ```
 
-    Array(0.42672753, dtype=float32)
+    Array(0.48870957, dtype=float32)
 
 ``` python
 jr.uniform(k0)
 ```
 
-    Array(0.42672753, dtype=float32)
+    Array(0.48870957, dtype=float32)
 
 ``` python
 jr.uniform(k1)
 ```
 
-    Array(0.5548415, dtype=float32)
+    Array(0.5302608, dtype=float32)
 
 ``` python
 jr.uniform(k2)
 ```
 
-    Array(0.91457367, dtype=float32)
+    Array(0.72766423, dtype=float32)
 
 Note that we don’t just have to split the key into two.
 
@@ -80,19 +78,19 @@ Note that we don’t just have to split the key into two.
 k3
 ```
 
-    Array([1245536116, 3554031723], dtype=uint32)
+    Array([3187376881,  129218101], dtype=uint32)
 
 ``` python
 k4
 ```
 
-    Array([2395711293, 1211085833], dtype=uint32)
+    Array([2350016172, 1168365246], dtype=uint32)
 
 ``` python
 k5
 ```
 
-    Array([3735526216, 3692299482], dtype=uint32)
+    Array([257214496, 567757975], dtype=uint32)
 
 ``` python
 keys = jr.split(k5, 8)
@@ -100,14 +98,14 @@ keys = jr.split(k5, 8)
 keys
 ```
 
-    Array([[ 467138136,   99877137],
-           [ 899471984, 3583342607],
-           [3016824453,    9292390],
-           [4251814516, 3897073703],
-           [2111337182, 1349560346],
-           [ 969359427, 2464285400],
-           [1422039866, 4206098692],
-           [1762018044, 1626056740]], dtype=uint32)
+    Array([[1947781898, 2716441553],
+           [3675673542,  293195829],
+           [3357936569,  724965092],
+           [ 743467472,  123583966],
+           [ 716492151, 1561334619],
+           [4126671506, 3047465788],
+           [3972694411, 1832522992],
+           [2998256656, 1543696339]], dtype=uint32)
 
 It can sometimes be convenient to split a key into an *array* of keys
 and then *map* or *fold* a random function over the array.
@@ -116,7 +114,7 @@ and then *map* or *fold* a random function over the array.
 jnp.sum(jl.map(jr.uniform, keys))
 ```
 
-    Array(2.272056, dtype=float32)
+    Array(5.1394143, dtype=float32)
 
 If we really just want to “advance” the key, we can do that too.
 
@@ -124,7 +122,7 @@ If we really just want to “advance” the key, we can do that too.
 jr.split(k5, 1)
 ```
 
-    Array([[4045048393, 3663185921]], dtype=uint32)
+    Array([[1947781898, 2716441553]], dtype=uint32)
 
 ## Probability distributions
 
@@ -135,8 +133,8 @@ from a standard normal, $N(0,1)$.
 jl.map(jr.normal, keys)
 ```
 
-    Array([ 0.4662092 , -1.665825  , -0.6956026 , -1.4537567 , -0.16085608,
-            0.43099454, -1.9535689 , -1.2808337 ], dtype=float32)
+    Array([ 0.4919327 , -0.5672781 ,  0.6835852 ,  0.06977609, -0.09239823,
+            1.9257509 ,  1.2384785 ,  0.14206596], dtype=float32)
 
 There are other commonly encountered random variables available for
 sampling.
@@ -145,19 +143,19 @@ sampling.
 jr.exponential(k5)
 ```
 
-    Array(0.4373902, dtype=float32)
+    Array(1.8061428, dtype=float32)
 
 ``` python
 jr.poisson(k5, 10.0)
 ```
 
-    Array(13, dtype=int32)
+    Array(8, dtype=int32)
 
 ``` python
 jr.poisson(k5, 10.0, [10])
 ```
 
-    Array([ 8,  8, 10,  8, 12, 11, 17, 10, 11,  8], dtype=int32)
+    Array([ 8,  9,  9,  9, 14, 16,  8,  6, 14, 19], dtype=int32)
 
 ## Random functions
 
@@ -176,7 +174,7 @@ because of currying. We can call the function directly:
 rexp(10.0, k5)
 ```
 
-    Array(0.04373902, dtype=float32)
+    Array(0.18061428, dtype=float32)
 
 But we can also create a particular random variable:
 
@@ -192,8 +190,8 @@ and then use this partially applied function with multiple keys.
 jl.map(my_rexp, keys)
 ```
 
-    Array([0.05688852, 0.0024529 , 0.01394199, 0.00379046, 0.02864421,
-           0.05494518, 0.00128518, 0.00527503], dtype=float32)
+    Array([0.0583365 , 0.016792  , 0.06989434, 0.03751912, 0.03110563,
+           0.18047057, 0.11138809, 0.0406513 ], dtype=float32)
 
 This is why you might want to make the key the final input parameter.
 

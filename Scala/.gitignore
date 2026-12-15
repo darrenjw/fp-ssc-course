@@ -1,0 +1,40 @@
+# .gitignore for scala projects
+
+# Classes and logs
+*.class
+*.log
+*~
+
+# SBT-specific
+.cache
+.history
+.classpath
+.project
+.settings
+
+.lib/
+dist/*
+target/
+lib_managed/
+src_managed/
+project/boot/
+project/plugins/project/
+
+# Ensime specific
+.ensime
+
+# Scala-IDE specific
+.scala_dependencies
+.worksheet
+
+
+# Metals, Bloop, BSP and scala-cli
+.bloop/
+.bsp/
+.metals/
+.scala-build/
+project/metals.sbt
+project/project/
+
+# Generated slides
+md/*.pdf

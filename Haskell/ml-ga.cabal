@@ -32,11 +32,11 @@ library
       src
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints
   build-depends:
-      base >=4.7 && <5
-    , containers
-    , dataframe >=3.10 && <4
-    , text
-    , vector
+      base >=4.21 && <5
+    , containers >=0.7 && <0.9
+    , dataframe ==3.10.*
+    , text ==2.1.*
+    , vector ==0.13.*
   default-language: Haskell2010
 
 executable ml-ga-exe
@@ -47,12 +47,12 @@ executable ml-ga-exe
       app
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
   build-depends:
-      base >=4.7 && <5
-    , containers
-    , dataframe >=3.10 && <4
+      base >=4.21 && <5
+    , containers >=0.7 && <0.9
+    , dataframe ==3.10.*
     , ml-ga
-    , text
-    , vector
+    , text ==2.1.*
+    , vector ==0.13.*
   default-language: Haskell2010
 
 test-suite ml-ga-test
@@ -64,10 +64,10 @@ test-suite ml-ga-test
       test
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
   build-depends:
-      base >=4.7 && <5
-    , containers
-    , dataframe >=3.10 && <4
+      base >=4.21 && <5
+    , containers >=0.7 && <0.9
+    , dataframe ==3.10.*
     , ml-ga
-    , text
-    , vector
+    , text ==2.1.*
+    , vector ==0.13.*
   default-language: Haskell2010

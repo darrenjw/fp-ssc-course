@@ -20,11 +20,11 @@ extra-source-files:
 description:         Please see the README on GitHub at <https://github.com/githubuser/ml-ga#readme>
 
 dependencies:
-- base >= 4.7 && < 5
-- dataframe >= 3.10 && < 4
-- containers
-- text
-- vector
+- base >= 4.21 && < 5
+- dataframe >= 3.10 && < 3.11
+- containers >= 0.7 && < 0.9
+- text >= 2.1 && < 2.2
+- vector >= 0.13 && < 0.14
 
 
 ghc-options:

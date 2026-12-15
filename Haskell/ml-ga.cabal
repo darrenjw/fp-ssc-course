@@ -33,6 +33,7 @@ library
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints
   build-depends:
       Frames >=0.7 && <1
+    , dataframe >= 3.10 && < 4
     , base >=4.7 && <5
     , hmatrix >=0.20 && <1
     , microlens >=0.4 && <1
@@ -48,6 +49,9 @@ executable ml-ga-exe
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       Frames >=0.7 && <1
+    , dataframe >= 3.10 && < 4
+    , vector
+    , containers
     , base >=4.7 && <5
     , hmatrix >=0.20 && <1
     , microlens >=0.4 && <1

@@ -1,90 +1,101 @@
-{-# LANGUAGE ConstraintKinds, DataKinds, FlexibleContexts, GADTs,
- OverloadedStrings, PatternSynonyms, QuasiQuotes,
- ScopedTypeVariables, TemplateHaskell, TypeOperators, TypeApplications,
- ViewPatterns #-}
+{-# LANGUAGE DataKinds #-}
+{-# LANGUAGE FlexibleContexts #-}
+{-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE TypeApplications #-}
+{-# LANGUAGE TypeOperators #-}
 
 module Main (main) where
 
-import Frames
-import Frames.TH (rowGen, RowGen(..))
-import Pipes hiding (Proxy)
-import Numeric.LinearAlgebra
-import qualified Data.Foldable as F
-import Lens.Micro.Extras
+import qualified DataFrame as D
+import qualified DataFrame.Typed as DT
+import qualified DataFrame.Metrics as Metrics
 
--- template Haskell to create the Person type, and personParser
-tableTypes' (rowGen "../pima.data")
-            { rowTypeName = "Person"
-            , columnNames = [ "npreg", "glu", "bp"
-                            , "skin", "bmi", "ped", "age", "yy" ]
-            , separator = " " }
+import DataFrame.LinearModel
+import Data.Function ((&))
+import DataFrame ((.=))
 
--- create a data stream
-dataStream :: MonadSafe m => Producer Person m ()
-dataStream = readTableOpt personParser "../pima.data"
+import qualified Data.Map.Strict as M
+import Data.Maybe
+import qualified Data.Vector as V
+import qualified Data.Vector.Unboxed as VU
 
--- load full dataset
-loadData :: IO (Frame Person)
-loadData = inCoreAoS dataStream
+import Lib (readOptions, config, bernoulliLL)
 
--- create rows of covariate matrix
-rec2l :: Person -> [Double]
-rec2l r = [1.0, fromIntegral $ rgetField @Npreg r, fromIntegral $ rgetField @Glu r,
-           fromIntegral $ rgetField @Bp r, fromIntegral $ rgetField @Skin r,
-            rgetField @Bmi r, rgetField @Ped r, fromIntegral $ rgetField @Age r]
+-- Generate the typed dataframe schema.
+$(DT.deriveSchemaFromCsvFileWith
+    readOptions
+    "Person"
+    "../pima.data")
 
--- sum an hmatrix Vector
-vsum :: Vector Double -> Double
-vsum v = (konst 1 (size v) :: Vector Double) <.> v
-
--- log-likelihood
-ll :: Matrix Double -> Vector Double -> Vector Double -> Double
-ll x y b = (negate) (vsum (cmap log (
-                              (scalar 1) + (cmap exp (cmap (negate) (
-                                                         (((scalar 2) * y) - (scalar 1)) * (x #> b)
-                                                         )
-                                                     )))))
-
--- gradient
-gll :: Matrix Double -> Vector Double -> Vector Double -> Vector Double
-gll x y b = (tr x) #> (y - (scalar 1)/((scalar 1) + (cmap exp (-x #> b))))
-
--- one step of gradient ascent
-oneStep :: Matrix Double -> Vector Double -> Double -> Vector Double -> Vector Double
-oneStep x y lrate b0 = b0 + (scalar lrate) * (gll x y b0)
-
--- function for ascent
-ascend :: (Vector Double -> Vector Double) ->
-  Vector Double -> Int -> Double -> Vector Double
-ascend astep init0 maxIts tol =
-    go init0 maxIts
-  where 
-    go b0 itsLeft =
-      let b1 = astep b0
-          d = norm_2 $ b1 - b0
-          in if ((d < tol)||(itsLeft < 1)) then b1
-                else go b1 (itsLeft - 1)
-    
 main :: IO ()
 main = do
-  putStrLn "Gradient ascent for a log likelihood"
-  putStrLn "First load and process the data..."
-  dat <- loadData
-  let yl = (\x -> if x then 1.0 else 0.0) <$> F.toList (view yy <$> dat)
-  let xl = rec2l <$> F.toList dat
-  print $ head xl
-  let y = vector yl
-  print y
-  let x = fromLists xl 
-  disp 2 x
-  putStrLn "Now run the gradient ascent"
-  -- choose reasonable init, since gradient ascent is terrible...
-  let init0 = fromList [-9.8, 0.1, 0, 0, 0, 0, 1.8, 0] :: Vector Double
-  print init0
-  print $ ll x y init0
-  let opt = ascend (oneStep x y 1.0e-6) init0 10000 1.0e-5
-  print opt
-  print $ ll x y opt
-  putStrLn "Goodbye."
+    putStrLn "Logistic regression"
+    putStrLn "First load and process the data..."
 
+    dat <- DT.readCsvWithOpts @Person readOptions "../pima.data"
 
+    -- Convert integral covariates to Double.
+    let df = dat
+            & DT.applyMany @'["npreg", "glu", "bp", "skin", "age"]
+                  (fromIntegral :: Int -> Double)
+
+    print df
+
+    -- Fit the logistic regression model.
+    putStrLn "Now fit the logistic regression model..."
+
+    let fitted = fit config (DT.col @"yy") df
+        model  = fittedModel fitted
+
+    print model
+
+    -- Extract the model associated with the positive class.
+    let i = fromJust (V.elemIndex "Yes" (lgClasses model))
+        positive = lgModels model V.! i
+
+    -- Print the fitted intercept.
+    putStrLn "Intercept:"
+    print $ lmIntercept positive
+
+    -- Print the fitted regression coefficients.
+    putStrLn "Coefficients:"
+    mapM_ print $
+        zip
+            (V.toList $ lmFeatureNames positive)
+            (VU.toList $ lmWeights positive)
+
+    -- Extract the fitted model as composable expressions.
+    let probability = logisticProbExprs model M.! "Yes"
+        logit       = logisticMarginExprs model M.! "Yes"
+
+    putStrLn "Probability expression:"
+    putStrLn (D.prettyPrint probability)
+
+    -- Derive the predicted class, probability and logit.
+    let predicted = df
+            & DT.derive @"prediction" (predict fitted)
+
+        scored = DT.thaw predicted
+            & D.deriveMany
+              [ "probability" .= probability
+              , "logit" .= logit
+              ]
+
+    putStrLn "Predictions:"
+    print scored
+
+    -- Encode the observed response for likelihood evaluation.
+    let ys = map
+                (\y -> if y == "Yes" then 1.0 else 0.0)
+                (DT.columnAsList @"yy" df)
+
+        zs = VU.toList $
+                Metrics.columnOf (DT.thaw df) logit
+
+        ll = sum $ zipWith bernoulliLL ys zs
+
+    putStrLn "Log-likelihood:"
+    print ll
+
+    putStrLn "Goodbye."

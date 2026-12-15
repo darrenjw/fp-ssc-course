@@ -17,8 +17,8 @@ val x = 5
 x = x + 1
 // error:
 // Reassignment to val x
-// def linFun(m: Double, c: Double)(x: Double): Double =
-//                                    ^
+// x = x + 1
+// ^^^^^^^^^
 ```
 
 ## Immutable collections
@@ -139,7 +139,7 @@ def linFun(m: Double, c: Double)(x: Double): Double =
   m*x + c
 
 val f = linFun(2, 3)
-// f: Function1[Double, Double] = repl.MdocSession$MdocApp$$Lambda$8178/0x0000000801695e08@78dbaa2b
+// f: Function1[Double, Double] = repl.MdocSession$MdocApp$$Lambda/0x0000000009bda1c0@189259f
 
 f(0)
 // res22: Double = 3.0

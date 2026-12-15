@@ -27,7 +27,7 @@ libraryDependencies  ++= Seq(
   "org.typelevel" %% "discipline-core" % "1.1.5"
 )
 
-scalaVersion := "3.3.0"
+scalaVersion := "3.3.9"
 
 
 // eof

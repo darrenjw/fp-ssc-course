@@ -1,6 +1,6 @@
 cabal-version: 1.12
 
--- This file has been generated from package.yaml by hpack version 0.34.2.
+-- This file has been generated from package.yaml by hpack version 0.39.6.
 --
 -- see: https://github.com/sol/hpack
 
@@ -32,14 +32,11 @@ library
       src
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints
   build-depends:
-      Frames >=0.7 && <1
-    , dataframe >= 3.10 && < 4
-    , vector
+      base >=4.7 && <5
+    , containers
+    , dataframe >=3.10 && <4
     , text
-    , base >=4.7 && <5
-    , hmatrix >=0.20 && <1
-    , microlens >=0.4 && <1
-    , pipes >=4.3 && <5
+    , vector
   default-language: Haskell2010
 
 executable ml-ga-exe
@@ -50,14 +47,12 @@ executable ml-ga-exe
       app
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
   build-depends:
-      Frames >=0.7 && <1
-    , dataframe >= 3.10 && < 4
+      base >=4.7 && <5
     , containers
-    , base >=4.7 && <5
-    , hmatrix >=0.20 && <1
-    , microlens >=0.4 && <1
+    , dataframe >=3.10 && <4
     , ml-ga
-    , pipes >=4.3 && <5
+    , text
+    , vector
   default-language: Haskell2010
 
 test-suite ml-ga-test
@@ -69,10 +64,10 @@ test-suite ml-ga-test
       test
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
   build-depends:
-      Frames >=0.7 && <1
-    , base >=4.7 && <5
-    , hmatrix >=0.20 && <1
-    , microlens >=0.4 && <1
+      base >=4.7 && <5
+    , containers
+    , dataframe >=3.10 && <4
     , ml-ga
-    , pipes >=4.3 && <5
+    , text
+    , vector
   default-language: Haskell2010

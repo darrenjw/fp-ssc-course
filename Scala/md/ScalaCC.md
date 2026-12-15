@@ -139,7 +139,7 @@ def linFun(m: Double, c: Double)(x: Double): Double =
   m*x + c
 
 val f = linFun(2, 3)
-// f: Function1[Double, Double] = repl.MdocSession$MdocApp$$Lambda$8192/0x0000000802165e08@36ff03be
+// f: Function1[Double, Double] = repl.MdocSession$MdocApp$$Lambda$8178/0x0000000801695e08@78dbaa2b
 
 f(0)
 // res22: Double = 3.0

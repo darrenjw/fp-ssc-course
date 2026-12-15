@@ -1,90 +1,76 @@
-{-# LANGUAGE ConstraintKinds, DataKinds, FlexibleContexts, GADTs,
- OverloadedStrings, PatternSynonyms, QuasiQuotes,
- ScopedTypeVariables, TemplateHaskell, TypeOperators, TypeApplications,
- ViewPatterns #-}
+{-# LANGUAGE DataKinds #-}
+{-# LANGUAGE FlexibleContexts #-}
+{-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE TypeApplications #-}
+{-# LANGUAGE TypeOperators #-}
 
 module Main (main) where
 
-import Frames
-import Frames.TH (rowGen, RowGen(..))
-import Pipes hiding (Proxy)
-import Numeric.LinearAlgebra
-import qualified Data.Foldable as F
-import Lens.Micro.Extras
+import qualified DataFrame as D
+import qualified DataFrame.Typed as DT
+import qualified DataFrame.Metrics as Metrics
 
--- template Haskell to create the Person type, and personParser
-tableTypes' (rowGen "../pima.data")
-            { rowTypeName = "Person"
-            , columnNames = [ "npreg", "glu", "bp"
-                            , "skin", "bmi", "ped", "age", "yy" ]
-            , separator = " " }
+import DataFrame.LinearModel
+import Data.Function ((&))
 
--- create a data stream
-dataStream :: MonadSafe m => Producer Person m ()
-dataStream = readTableOpt personParser "../pima.data"
+import qualified Data.Map.Strict as M
 
--- load full dataset
-loadData :: IO (Frame Person)
-loadData = inCoreAoS dataStream
+import Lib (readOptions
+    , config
+    , classModel
+    , coefficients
+    , logLikelihood
+    , require)
 
--- create rows of covariate matrix
-rec2l :: Person -> [Double]
-rec2l r = [1.0, fromIntegral $ rgetField @Npreg r, fromIntegral $ rgetField @Glu r,
-           fromIntegral $ rgetField @Bp r, fromIntegral $ rgetField @Skin r,
-            rgetField @Bmi r, rgetField @Ped r, fromIntegral $ rgetField @Age r]
+$(DT.deriveSchemaFromCsvFileWith
+    readOptions "Person" "../pima.data")
 
--- sum an hmatrix Vector
-vsum :: Vector Double -> Double
-vsum v = (konst 1 (size v) :: Vector Double) <.> v
-
--- log-likelihood
-ll :: Matrix Double -> Vector Double -> Vector Double -> Double
-ll x y b = (negate) (vsum (cmap log (
-                              (scalar 1) + (cmap exp (cmap (negate) (
-                                                         (((scalar 2) * y) - (scalar 1)) * (x #> b)
-                                                         )
-                                                     )))))
-
--- gradient
-gll :: Matrix Double -> Vector Double -> Vector Double -> Vector Double
-gll x y b = (tr x) #> (y - (scalar 1)/((scalar 1) + (cmap exp (-x #> b))))
-
--- one step of gradient ascent
-oneStep :: Matrix Double -> Vector Double -> Double -> Vector Double -> Vector Double
-oneStep x y lrate b0 = b0 + (scalar lrate) * (gll x y b0)
-
--- function for ascent
-ascend :: (Vector Double -> Vector Double) ->
-  Vector Double -> Int -> Double -> Vector Double
-ascend astep init0 maxIts tol =
-    go init0 maxIts
-  where 
-    go b0 itsLeft =
-      let b1 = astep b0
-          d = norm_2 $ b1 - b0
-          in if ((d < tol)||(itsLeft < 1)) then b1
-                else go b1 (itsLeft - 1)
-    
 main :: IO ()
 main = do
-  putStrLn "Gradient ascent for a log likelihood"
-  putStrLn "First load and process the data..."
-  dat <- loadData
-  let yl = (\x -> if x then 1.0 else 0.0) <$> F.toList (view yy <$> dat)
-  let xl = rec2l <$> F.toList dat
-  print $ head xl
-  let y = vector yl
-  print y
-  let x = fromLists xl 
-  disp 2 x
-  putStrLn "Now run the gradient ascent"
-  -- choose reasonable init, since gradient ascent is terrible...
-  let init0 = fromList [-9.8, 0.1, 0, 0, 0, 0, 1.8, 0] :: Vector Double
-  print init0
-  print $ ll x y init0
-  let opt = ascend (oneStep x y 1.0e-6) init0 10000 1.0e-5
-  print opt
-  print $ ll x y opt
-  putStrLn "Goodbye."
+    df <- DT.readCsvWithOpts @Person readOptions "../pima.data"
 
+    let training = df
+            & DT.applyMany @'["npreg", "glu", "bp", "skin", "age"]
+                (fromIntegral :: Int -> Double)
 
+        target = DT.col @"yy"
+        fitted = fit config target training
+        model  = fittedModel fitted
+
+    -- Select the positive class.
+    positive <- require "Missing positive class" $
+        classModel "Yes" model
+
+    probability <- require "Missing probability expression" $
+        M.lookup "Yes" (logisticProbExprs model)
+
+    logit <- require "Missing logit expression" $
+        M.lookup "Yes" (logisticMarginExprs model)
+
+    -- Model inspection.
+    print $ lmIntercept positive
+    print $ coefficients positive
+    putStrLn $ D.prettyPrint probability
+
+    -- Predictions.
+    let scored = training
+               & DT.deriveMany
+                   ( DT.as @"prediction"  (predict fitted)
+                   . DT.as @"probability" (toTExpr probability)
+                   . DT.as @"logit"       (toTExpr logit)
+                   )
+
+    print scored
+
+    -- Evaluation.
+    let observed = DT.ifThenElse
+            (target DT..==. DT.lit "Yes")
+            (DT.lit 1.0)
+            (DT.lit 0.0)
+
+    print $ Metrics.evaluate
+        logLikelihood
+        logit
+        (DT.unTExpr observed)
+        (DT.thaw training)
